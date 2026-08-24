@@ -1,0 +1,33 @@
+@{
+    ViewData["Title"] = "Reports";
+}
+
+<h3>Export Reports</h3>
+<div class="row">
+    <div class="col-md-6">
+        <form method="get" action="/Reports/ExportExcel">
+            <div class="mb-3">
+                <label>From</label>
+                <input type="date" name="from" class="form-control" />
+            </div>
+            <div class="mb-3">
+                <label>To</label>
+                <input type="date" name="to" class="form-control" />
+            </div>
+            <button type="submit" class="btn btn-success">Export Excel</button>
+        </form>
+    </div>
+    <div class="col-md-6">
+        <form method="get" action="/Reports/ExportPdf">
+            <div class="mb-3">
+                <label>From</label>
+                <input type="date" name="from" class="form-control" />
+            </div>
+            <div class="mb-3">
+                <label>To</label>
+                <input type="date" name="to" class="form-control" />
+            </div>
+            <button type="submit" class="btn btn-danger">Export PDF</button>
+        </form>
+    </div>
+</div>

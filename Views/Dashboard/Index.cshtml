@@ -1,0 +1,98 @@
+@using tiga.Services
+@model DashboardSummary
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-primary">
+            <div class="card-body">
+                <h5 class="card-title">Total Bookings</h5>
+                <h2>@Model.TotalBookings</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <h5 class="card-title">Usage Hours</h5>
+                <h2>@Model.TotalUsageHours.ToString("0")</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-warning">
+            <div class="card-body">
+                <h5 class="card-title">Favorite Room</h5>
+                <h5>@Model.FavoriteRoom</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-info">
+            <div class="card-body">
+                <h5 class="card-title">Top Department</h5>
+                <h5>@Model.MostActiveDepartment</h5>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Bookings per Department</div>
+            <div class="card-body">
+                <canvas id="deptChart" width="400" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Room Status (Today)</div>
+            <div class="card-body">
+                <ul class="list-group">
+                    @foreach (var status in Model.RoomStatuses)
+                    {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        @status.RoomName
+                        @if (status.IsInUse)
+                            {
+                        <span class="badge bg-danger">In Use @status.CurrentBookingTime</span>
+                            }
+                            else
+                            {
+                        <span class="badge bg-success">Available</span>
+                            }
+                    </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const ctx = document.getElementById('deptChart').getContext('2d');
+        const data = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.BookingsByDepartment));
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(data),
+                datasets: [{
+                    label: 'Bookings',
+                    data: Object.values(data),
+                    backgroundColor: 'rgba(54, 162, 235, 0.6)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+    </script>
+}

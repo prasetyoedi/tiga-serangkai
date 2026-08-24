@@ -1,0 +1,164 @@
+@model IEnumerable<Booking>
+    @{
+    ViewData["Title"] = "Calendar";
+    var month = (DateTime)ViewBag.Month;
+    var rooms = (List<Room>)ViewBag.Rooms;
+    var depts = (List<Department>)ViewBag.Departments;
+    var startOfMonth = new DateTime(month.Year, month.Month, 1);
+    var endOfMonth = startOfMonth.AddMonths(1).AddDays(-1);
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3>Calendar - @month.ToString("MMMM yyyy")</h3>
+        <div>
+            <a href="@Url.Action("Calendar", new { month = month.AddMonths(-1) })" class="btn btn-outline-secondary"><</a>
+            <a href="@Url.Action("Calendar", new { month = DateTime.UtcNow })" class="btn btn-outline-secondary">Today</a>
+            <a href="@Url.Action("Calendar", new { month = month.AddMonths(1) })" class="btn btn-outline-secondary">></a>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <label>Filter by Room</label>
+            <select id="roomFilter" class="form-select">
+                <option value="">All</option>
+                @foreach (var r in rooms)
+            {
+                <option value="@r.RoomId">@r.RoomName</option>
+            }
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label>Filter by Department</label>
+            <select id="deptFilter" class="form-select">
+                <option value="">All</option>
+                @foreach (var d in depts)
+            {
+                <option value="@d.DepartmentId">@d.DepartmentName</option>
+            }
+            </select>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Room</th>
+                    <th>Time</th>
+                    <th>User</th>
+                    <th>Department</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var booking in Model)
+            {
+                var statusClass = booking.Status == BookingStatus.Approved ? "table-success" :
+                                  booking.Status == BookingStatus.Pending ? "table-warning" :
+                                  booking.Status == BookingStatus.Rejected ? "table-danger" : "table-secondary";
+                <tr class="@statusClass" data-room="@booking.RoomId" data-dept="@booking.DepartmentId">
+                    <td>@booking.StartTime.ToString("dd MMM")</td>
+                    <td>@booking.Room?.RoomName</td>
+                    <td>@booking.StartTime.ToString("HH:mm") - @booking.EndTime.ToString("HH:mm")</td>
+                    <td>@booking.User?.FullName</td>
+                    <td>@booking.Department?.DepartmentName</td>
+                    <td>@booking.Status</td>
+                    <td>
+                        <button class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#detailModal" data-id="@booking.BookingId">Detail</button>
+                        @if (booking.Status == BookingStatus.Pending && User.IsInRole("Admin"))
+                        {
+                        <form method="post" action="/Bookings/Approve/@booking.BookingId" style="display:inline;">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                        </form>
+                        <button class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal" data-id="@booking.BookingId">Reject</button>
+                        }
+                        @if (booking.Status == BookingStatus.Pending && booking.UserId.ToString() == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+                        {
+                        <form method="post" action="/Bookings/Cancel/@booking.BookingId" style="display:inline;">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-secondary">Cancel</button>
+                        </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Detail Modal -->
+    <div class="modal fade" id="detailModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content" id="detailContent">
+                <!-- loaded via AJAX -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Reject Modal -->
+    <div class="modal fade" id="rejectModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form method="post" action="/Bookings/Reject">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-header">
+                        <h5>Reject Booking</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="id" id="rejectId" />
+                        <div class="mb-3">
+                            <label>Reason</label>
+                            <textarea name="reason" class="form-control" rows="3" required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger">Reject</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    @section Scripts {
+        <script>
+        // Filter logic
+        document.getElementById('roomFilter').addEventListener('change', filterTable);
+        document.getElementById('deptFilter').addEventListener('change', filterTable);
+
+        function filterTable() {
+            const roomVal = document.getElementById('roomFilter').value;
+            const deptVal = document.getElementById('deptFilter').value;
+            const rows = document.querySelectorAll('tbody tr');
+            rows.forEach(row => {
+                const roomMatch = !roomVal || row.dataset.room === roomVal;
+                const deptMatch = !deptVal || row.dataset.dept === deptVal;
+                row.style.display = (roomMatch && deptMatch) ? '' : 'none';
+            });
+        }
+
+        // Load detail modal
+        document.querySelectorAll('[data-bs-target="#detailModal"]').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const id = this.dataset.id;
+                fetch('/Bookings/Details/' + id)
+                    .then(res => res.text())
+                    .then(html => {
+                        document.getElementById('detailContent').innerHTML = html;
+                    });
+            });
+        });
+
+        // Set reject id
+        document.querySelectorAll('[data-bs-target="#rejectModal"]').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.getElementById('rejectId').value = this.dataset.id;
+            });
+        });
+        </script>
+    }

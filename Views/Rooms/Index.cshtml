@@ -1,0 +1,28 @@
+@model IEnumerable<Room>
+    @{
+    ViewData["Title"] = "Rooms";
+    }
+
+    <h3>Rooms</h3>
+    <p><a href="/Rooms/Create" class="btn btn-primary">Add Room</a></p>
+
+    <table class="table">
+        <thead>
+            <tr><th>Code</th><th>Name</th><th>Capacity</th><th>Facilities</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model)
+        {
+            <tr>
+                <td>@r.RoomCode</td>
+                <td>@r.RoomName</td>
+                <td>@r.Capacity</td>
+                <td>@r.Facilities</td>
+                <td>
+                    <a href="/Rooms/Edit/@r.RoomId" class="btn btn-sm btn-warning">Edit</a>
+                    <a href="/Rooms/Delete/@r.RoomId" class="btn btn-sm btn-danger">Delete</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
